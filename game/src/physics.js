@@ -272,7 +272,9 @@ export function tryTrapBall(ball, players) {
   for (const p of players) {
     const d = distance(p.x, p.y, ball.x, ball.y);
     if (p.role === 'GK') {
-      if (d < 24 && ball.speed < 950) {
+      // Smother radius keeps the same ~3 px margin past edge-to-edge
+      // contact as before the ball grew (PLAYER_RADIUS + BALL_RADIUS + 3).
+      if (d < 27 && ball.speed < 950) {
         giveBallTo(ball, p);
         return p;
       }

@@ -96,8 +96,9 @@ export function applyShotScene(game, shot) {
   }
 
   if (shot === 'play') {
-    // Mid-match, 1–0 to the Foxes, 34:12 on the clock, the ball travelling
-    // on a pass from the midfielder to the forward.
+    // Mid-match, 1–0 to the Foxes, 34:12 on the clock: the forward has just
+    // struck a shot at the right-hand goal, the ball flying through open
+    // space with a visible trail — no longer lost near the centre circle.
     game.state = 'playing';
     game.score = [1, 0];
     game.elapsed = 45.6; // 45.6 real seconds = 34:12 of match time
@@ -122,12 +123,12 @@ export function applyShotScene(game, shot) {
     midfielder.fx = 1;
     midfielder.fy = -0.2;
     game.ball.owner = null;
-    game.ball.x = 712;
-    game.ball.y = 312;
-    game.ball.z = 12;
-    game.ball.vx = 430;
-    game.ball.vy = -70;
-    game.ball.vz = 30;
+    game.ball.x = 920;
+    game.ball.y = 320;
+    game.ball.z = 10;
+    game.ball.vx = 650;
+    game.ball.vy = -40;
+    game.ball.vz = 20;
     game.ball.speed = Math.hypot(game.ball.vx, game.ball.vy);
     game.crowdExcite = 0.4;
     return;

@@ -36,7 +36,7 @@ export const FORMATION_HOME = [
 ];
 
 export const PLAYER_RADIUS = 13;
-export const BALL_RADIUS = 8;
+export const BALL_RADIUS = 11;
 
 // Movement speeds in pixels per second.
 export const SPEED = {
@@ -52,7 +52,10 @@ export const SPEED = {
 export const STAMINA = { max: 100, drain: 34, regen: 22, exhaustedAt: 12 };
 
 // The ball: rolling friction and the speed under which a player can trap it.
-export const BALL = { friction: 1.35, stopSpeed: 12, trapSpeed: 420, trapRadius: 16 };
+// trapRadius keeps the same trapping feel as before the ball grew: the ball
+// is trapped once its edge overlaps the player's edge by ~5 px
+// (PLAYER_RADIUS + BALL_RADIUS - 5).
+export const BALL = { friction: 1.35, stopSpeed: 12, trapSpeed: 420, trapRadius: 19 };
 
 // How long a presser must stay glued to the carrier to win the ball.
 export const TACKLE_RADIUS = 14;

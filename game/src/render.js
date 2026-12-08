@@ -4,7 +4,7 @@
 // shadow underneath, the scoreboard, and the title, goal, half-time and
 // full-time screens. Drawing only — no game logic lives here.
 
-import { GOAL, PITCH, PITCH_CENTRE, PLAYER_RADIUS, TEAMS, VIEW } from './config.js';
+import { BALL_RADIUS, GOAL, PITCH, PITCH_CENTRE, PLAYER_RADIUS, TEAMS, VIEW } from './config.js';
 
 const CROWD_COLOURS = ['#e8b4b8', '#f2d492', '#a8d8c8', '#c5b3e6', '#f6f6f6', '#e07856', '#8fb8e8', '#d8e8a8'];
 
@@ -121,11 +121,13 @@ function drawGoals(ctx) {
     const mouthTop = PITCH_CENTRE.y - GOAL.halfWidth;
     const netX = left ? PITCH.x - GOAL.depth : PITCH.x + PITCH.width;
     const lineX = left ? PITCH.x : PITCH.x + PITCH.width;
-    // Net, drawn outside the pitch.
-    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    // Net, drawn outside the pitch. The fill is deliberately strong so the
+    // bright crowd dots behind the net (dense on the right-hand stand) are
+    // washed out and the grid reads at a glance.
+    ctx.fillStyle = 'rgba(255,255,255,0.30)';
     ctx.fillRect(Math.min(netX, lineX), mouthTop, GOAL.depth, GOAL.halfWidth * 2);
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+    ctx.lineWidth = 2;
     for (let i = 1; i < 5; i++) {
       const y = mouthTop + (GOAL.halfWidth * 2 * i) / 5;
       ctx.beginPath();
@@ -142,7 +144,7 @@ function drawGoals(ctx) {
     }
     // Posts and crossbar.
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 6;
     ctx.beginPath();
     ctx.moveTo(lineX, mouthTop);
     ctx.lineTo(netX, mouthTop);
@@ -172,13 +174,13 @@ function drawPlayer(ctx, game, p) {
     ctx.beginPath();
     ctx.arc(p.x, p.y, PLAYER_RADIUS + 6 + Math.sin(game.visualTime * 5) * 1.5, 0, Math.PI * 2);
     ctx.stroke();
-    const barW = 34;
+    const barW = 40;
     const barX = p.x - barW / 2;
     const barY = p.y + PLAYER_RADIUS + 9;
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(barX - 1, barY - 1, barW + 2, 6);
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.fillRect(barX - 1, barY - 1, barW + 2, 8);
     ctx.fillStyle = p.stamina > 30 ? '#7ee081' : '#ff5d5d';
-    ctx.fillRect(barX, barY, barW * (p.stamina / 100), 4);
+    ctx.fillRect(barX, barY, barW * (p.stamina / 100), 6);
   }
 
   // Kit: a circle with a trim ring, a shirt number and a facing tick.
@@ -218,44 +220,68 @@ function drawPlayer(ctx, game, p) {
 
 // ---------------------------------------------------------------- the ball
 
+// A filled regular pentagon, the classic soccer-ball patch.
+function drawPentagon(ctx, x, y, r, rot) {
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const a = rot + (i * 2 * Math.PI) / 5;
+    const px = x + Math.cos(a) * r;
+    const py = y + Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
 function drawBall(ctx, game) {
   const ball = game.ball;
   // The shadow stays on the grass and shrinks as the ball climbs.
   const heightFactor = Math.max(0, 1 - ball.z / 260);
-  ctx.fillStyle = `rgba(0,0,0,${0.35 * heightFactor})`;
+  ctx.fillStyle = `rgba(0,0,0,${0.45 * heightFactor})`;
   ctx.beginPath();
-  ctx.ellipse(ball.x, ball.y, 9 * heightFactor + 2, 4 * heightFactor + 1, 0, 0, Math.PI * 2);
+  ctx.ellipse(ball.x, ball.y, 12 * heightFactor + 3, 5 * heightFactor + 1.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // A fading trail while the ball flies.
-  if (ball.speed > 420) {
-    const trail = Math.min(3, Math.floor(ball.speed / 300));
+  // A fading trail while the ball moves — visible from a jog, not only on
+  // full-power shots, so a moving ball reads at speed.
+  if (ball.speed > 180) {
+    const trail = Math.min(4, Math.floor(ball.speed / 220));
     for (let i = 1; i <= trail; i++) {
-      const t = i * 9;
-      ctx.fillStyle = `rgba(255,255,255,${0.28 - i * 0.07})`;
+      const t = i * 12;
+      ctx.fillStyle = `rgba(255,255,255,${0.36 - i * 0.08})`;
       ctx.beginPath();
-      ctx.arc(ball.x - (ball.vx / ball.speed) * t, ball.y - ball.z - (ball.vy / ball.speed) * t, 6 - i, 0, Math.PI * 2);
+      ctx.arc(ball.x - (ball.vx / ball.speed) * t, ball.y - ball.z - (ball.vy / ball.speed) * t, 7 - i, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
   // The ball itself, bigger and higher off the ground the more it rises.
-  const r = 8 + ball.z * 0.035;
+  const r = BALL_RADIUS + ball.z * 0.035;
   const bx = ball.x;
   const by = ball.y - ball.z;
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
   ctx.arc(bx, by, r, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#222222';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  ctx.fillStyle = '#222222';
+  // Black pentagon patches, clipped to the ball so the rim patches read as
+  // the classic truncated-icosahedron pattern.
+  ctx.save();
   ctx.beginPath();
-  ctx.arc(bx - r * 0.25, by - r * 0.2, r * 0.22, 0, Math.PI * 2);
-  ctx.arc(bx + r * 0.35, by + r * 0.25, r * 0.18, 0, Math.PI * 2);
-  ctx.arc(bx + r * 0.1, by - r * 0.45, r * 0.14, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.arc(bx, by, r, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = '#1a1a1a';
+  drawPentagon(ctx, bx, by, r * 0.45, -Math.PI / 2);
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + ((i + 0.5) * 2 * Math.PI) / 5;
+    drawPentagon(ctx, bx + Math.cos(a) * r * 0.98, by + Math.sin(a) * r * 0.98, r * 0.34, a);
+  }
+  ctx.restore();
+  ctx.strokeStyle = '#1a1a1a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(bx, by, r, 0, Math.PI * 2);
+  ctx.stroke();
 }
 
 // ---------------------------------------------------------------- the crowd's joy
@@ -340,13 +366,16 @@ function overlayTitle(ctx, text, y, size, colour) {
 
 function drawTitleScreen(ctx, game) {
   dimScreen(ctx, 0.62);
-  overlayTitle(ctx, 'POCKET DERBY', 190, 72, '#f2a71b');
-  overlayTitle(ctx, 'five-a-side football under the lights', 248, 22, '#ffffff');
-  ctx.font = 'bold 24px Arial, sans-serif';
+  // Compact title block: it sits above the centre circle (which spans
+  // y 298–422) and the instructions sit below it, so the kick-off ball and
+  // the circle stay visible on the cover screenshot.
+  overlayTitle(ctx, 'POCKET DERBY', 158, 56, '#f2a71b');
+  overlayTitle(ctx, 'five-a-side football under the lights', 200, 20, '#ffffff');
+  ctx.font = 'bold 22px Arial, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffffff';
-  ctx.fillText('AMBER FOXES  vs  TEAL HERONS', VIEW.width / 2, 316);
-  ctx.font = '17px Arial, sans-serif';
+  ctx.fillText('AMBER FOXES  vs  TEAL HERONS', VIEW.width / 2, 246);
+  ctx.font = '16px Arial, sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.85)';
   const lines = [
     'Move with WASD or the arrow keys — you control the Fox nearest the ball.',
@@ -355,10 +384,10 @@ function drawTitleScreen(ctx, game) {
     'Hold Space to charge a shot — the harder you strike, the higher the ball flies.',
     'Two halves of 60 seconds. Most goals when the whistle blows wins.',
   ];
-  lines.forEach((line, i) => ctx.fillText(line, VIEW.width / 2, 372 + i * 28));
+  lines.forEach((line, i) => ctx.fillText(line, VIEW.width / 2, 470 + i * 26));
   ctx.font = 'bold 26px Arial, sans-serif';
   ctx.fillStyle = '#ffd94d';
-  ctx.fillText('Press Enter to kick off', VIEW.width / 2, 548);
+  ctx.fillText('Press Enter to kick off', VIEW.width / 2, 648);
 }
 
 function drawGoalBanner(ctx, game) {
