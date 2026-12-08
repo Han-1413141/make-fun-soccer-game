@@ -1,0 +1,30 @@
+/* Pocket Derby — page chrome. The game itself is drawn on the canvas. */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #0a1410;
+  min-height: 100%;
+}
+
+#wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+#game {
+  display: block;
+  width: min(1280px, 100vw - 24px);
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
+  background: #2f9e44;
+  cursor: crosshair;
+}
